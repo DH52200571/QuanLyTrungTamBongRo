@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 var khongDungHttps = builder.Configuration.GetValue<bool>("KhongDungHttps");
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<NhacLichService>();
+builder.Services.AddHostedService<NhacLichHostedService>();
 
 builder.Services.AddDbContext<BongRoContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));

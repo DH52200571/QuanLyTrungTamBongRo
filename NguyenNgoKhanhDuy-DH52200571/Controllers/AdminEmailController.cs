@@ -56,4 +56,20 @@ public class AdminEmailController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> NhacLich([FromServices] NhacLichService nhacLich)
+    {
+        try
+        {
+            var so = await nhacLich.GuiAsync(DateTime.Now, HttpContext.Session.GetInt32("UserId"));
+            TempData["ThongBao"] = so > 0
+                ? $"Đã gửi {so} email nhắc lịch học trong 24 giờ tới."
+                : "Không có email nhắc lịch cần gửi.";
+        }
+        catch
+        {
+            TempData["Loi"] = "Không gửi được nhắc lịch. Kiểm tra cấu hình SMTP và thử lại.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
 }

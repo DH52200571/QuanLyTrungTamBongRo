@@ -1,7 +1,3 @@
-using System;
-using System.Linq;
-using System.Net;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +5,15 @@ using NguyenNgoKhanhDuy_DH52200571.Controllers;
 using NguyenNgoKhanhDuy_DH52200571.Data;
 using NguyenNgoKhanhDuy_DH52200571.Models;
 using NguyenNgoKhanhDuy_DH52200571.Models.Entities;
+using NguyenNgoKhanhDuy_DH52200571.Services;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
 using Xunit;
+using static BongRo.Tests.H;
+using DiemDanhEntity = NguyenNgoKhanhDuy_DH52200571.Models.Entities.DiemDanh;
 
 namespace BongRo.Tests;
 
@@ -273,54 +277,489 @@ public class FrTests
         Assert.Equal("Bạn đã gửi quá nhiều lần. Vui lòng thử lại sau ít phút.", c.TempData["LoiDangKy"]);
     }
 
-    // ---------- FR-05, FR-08, FR-09 (cập nhật tên action/entity khi có code tương ứng) ----------
-    [Fact]
-    public void TC_FR05_01_KhoiTaoCaHocPhucVuDiemDanh_HopLe()
+    // FR-05: điểm danh (gọi CoachController thật)
+    private record CanhDiemDanh(BongRoContext Db, HuanLuyenVien Hlv, LopHoc Lop, CaHoc Ca, HocVien Hv);
+
+    // Một lớp, một ca đang trong khung giờ điểm danh, một học viên đã kích hoạt có học phí còn 10 buổi
+    private static CanhDiemDanh DungCanhDiemDanh()
     {
-        using var db = H.NewDb();
-        var hlv = H.Hlv(db, "hlv_fr05");
+        var db = H.NewDb();
+        var hlv = H.Hlv(db, "hlv_" + Guid.NewGuid().ToString("N")[..5]);
         var lop = H.Lop(db, hlv, 10);
         var san = new San { Ten = "San A", DiaChi = "Trung tam" };
         db.Sans.Add(san);
         db.SaveChanges();
 
-        var caHoc = new CaHoc
+        var ca = new CaHoc
         {
             LopHocId = lop.Id,
             SanId = san.Id,
             HlvId = hlv.Id,
-            GioBatDau = DateTime.Today.AddHours(17),
-            GioKetThuc = DateTime.Today.AddHours(18)
+            GioBatDau = DateTime.Now.AddHours(-1),
+            GioKetThuc = DateTime.Now.AddHours(1)
         };
-        db.CaHocs.Add(caHoc);
-        db.SaveChanges();
+        db.CaHocs.Add(ca);
 
-        Assert.Single(db.CaHocs);
+        var hv = H.HocVien(db, 10, true);
+        db.DangKyLops.Add(new DangKyLop { HocVienId = hv.Id, LopHocId = lop.Id, TrangThai = TrangThaiDangKy.DaKichHoat });
+        db.HocPhis.Add(new HocPhi
+        {
+            HocVienId = hv.Id,
+            LopHocId = lop.Id,
+            TongSoBuoi = 10,
+            SoBuoiConLai = 10,
+            TrangThai = TrangThaiHocPhi.DangHieuLuc
+        });
+        db.SaveChanges();
+        return new CanhDiemDanh(db, hlv, lop, ca, hv);
     }
 
-    [Fact]
-    public void TC_FR08_01_SessionVaiTroPhuHuynh_HopLe()
+    private static CoachController CoachCua(BongRoContext db, HuanLuyenVien hlv)
     {
         var s = new FakeSession();
-        s.SetString("VaiTro", VaiTros.PhuHuynh);
-        Assert.Equal(VaiTros.PhuHuynh, s.GetString("VaiTro"));
+        s.SetInt32("UserId", hlv.NguoiDungId);
+        return H.Setup(new CoachController(db), s);
+    }
+
+    private static DiemDanhPageVM PhieuDiemDanh(int caId, int hocVienId, string trangThai, string? muc = null, string? nhanXet = null) =>
+        new()
+        {
+            Ca = new CaHienTaiVM { CaId = caId },
+            HocViens = new List<DiemDanhItemVM>
+            {
+                new() { Id = hocVienId, TrangThai = trangThai, MucDanhGia = muc, NhanXet = nhanXet }
+            }
+        };
+
+    [Fact]
+    public async Task TC_FR05_02_LuuDiemDanhCoMat_GhiDiemDanhVaTruMotBuoi()
+    {
+        var x = DungCanhDiemDanh();
+        var c = CoachCua(x.Db, x.Hlv);
+
+        await c.LuuDiemDanh(PhieuDiemDanh(x.Ca.Id, x.Hv.Id, TrangThaiDiemDanh.CoMat, MucDanhGia.Dat, "Tot"));
+
+        var dd = Assert.Single(x.Db.DiemDanhs);
+        Assert.Equal(TrangThaiDiemDanh.CoMat, dd.TrangThai);
+        Assert.Equal(MucDanhGia.Dat, dd.MucDanhGia);
+        Assert.Equal("Tot", dd.NhanXet);
+        Assert.Equal(9, x.Db.HocPhis.Single().SoBuoiConLai);
     }
 
     [Fact]
-    public void TC_FR09_01_ThongKeDangKyKichHoat_TinhDungSoLuong()
+    public async Task TC_FR05_03_VangCoPhep_KhongTruBuoi()
     {
-        using var db = H.NewDb();
-        var hlv = H.Hlv(db, "hlv_bc");
-        var lop = H.Lop(db, hlv, 15);
-        var hv1 = H.HocVien(db, 11, true);
-        var hv2 = H.HocVien(db, 12, true);
+        var x = DungCanhDiemDanh();
+        var c = CoachCua(x.Db, x.Hlv);
 
+        await c.LuuDiemDanh(PhieuDiemDanh(x.Ca.Id, x.Hv.Id, TrangThaiDiemDanh.VangCoPhep));
+
+        Assert.Equal(TrangThaiDiemDanh.VangCoPhep, Assert.Single(x.Db.DiemDanhs).TrangThai);
+        Assert.Equal(10, x.Db.HocPhis.Single().SoBuoiConLai);
+    }
+
+    [Fact]
+    public async Task TC_FR05_04_LuuHaiLan_CapNhatKhongTaoTrung()
+    {
+        var x = DungCanhDiemDanh();
+        var c = CoachCua(x.Db, x.Hlv);
+
+        await c.LuuDiemDanh(PhieuDiemDanh(x.Ca.Id, x.Hv.Id, TrangThaiDiemDanh.CoMat));
+        await c.LuuDiemDanh(PhieuDiemDanh(x.Ca.Id, x.Hv.Id, TrangThaiDiemDanh.VangKhongPhep));
+
+        var dd = Assert.Single(x.Db.DiemDanhs);
+        Assert.Equal(TrangThaiDiemDanh.VangKhongPhep, dd.TrangThai);
+    }
+
+    [Fact]
+    public async Task TC_FR05_05_HlvKhacLop_BiTuChoiKhongGhiDiemDanh()
+    {
+        var x = DungCanhDiemDanh();
+        var hlvKhac = H.Hlv(x.Db, "hlv_khac");
+        var c = CoachCua(x.Db, hlvKhac);
+
+        var r = await c.LuuDiemDanh(PhieuDiemDanh(x.Ca.Id, x.Hv.Id, TrangThaiDiemDanh.CoMat));
+
+        var sc = Assert.IsAssignableFrom<StatusCodeResult>(r);
+        Assert.Equal(403, sc.StatusCode);
+        Assert.Empty(x.Db.DiemDanhs);
+    }
+
+    [Fact]
+    public async Task TC_FR05_06_CaQua24Gio_BiKhoa()
+    {
+        var x = DungCanhDiemDanh();
+        x.Ca.GioBatDau = DateTime.Now.AddHours(-31);
+        x.Ca.GioKetThuc = DateTime.Now.AddHours(-30);
+        x.Db.SaveChanges();
+        var c = CoachCua(x.Db, x.Hlv);
+
+        await c.LuuDiemDanh(PhieuDiemDanh(x.Ca.Id, x.Hv.Id, TrangThaiDiemDanh.CoMat));
+
+        Assert.NotNull(H.Loi(c));
+        Assert.Empty(x.Db.DiemDanhs);
+    }
+
+    [Fact]
+    public async Task TC_FR05_07_HocVienKhongThuocLop_BiBoQua()
+    {
+        var x = DungCanhDiemDanh();
+        var nguoiLa = H.HocVien(x.Db, 10, true);   // chưa đăng ký lớp nào
+        var c = CoachCua(x.Db, x.Hlv);
+
+        await c.LuuDiemDanh(PhieuDiemDanh(x.Ca.Id, nguoiLa.Id, TrangThaiDiemDanh.CoMat));
+
+        Assert.Empty(x.Db.DiemDanhs);
+    }
+
+    
+    // FR-06: học phí và công nợ (gọi AdminController thật)
+    private static AdminController AdminCua(BongRoContext db) =>
+        H.Setup(new AdminController(db, new FakeEmail()));
+
+    private static async Task<BaoCaoVM> LayBaoCao(AdminController c, int? thang = null, int? nam = null)
+    {
+        var v = Assert.IsType<ViewResult>(await c.BaoCao(thang, nam));
+        return Assert.IsType<BaoCaoVM>(v.Model);
+    }
+
+    // Một học viên, một học phí; trả về học phí để gắn hóa đơn
+    private static (BongRoContext Db, LopHoc Lop, HocVien Hv, HocPhi Hp) DungCanhHocPhi()
+    {
+        var db = H.NewDb();
+        var hlv = H.Hlv(db, "hlv_" + Guid.NewGuid().ToString("N")[..5]);
+        var lop = H.Lop(db, hlv, 10);
+        var hv = H.HocVien(db, 10, true);
+        var hp = new HocPhi
+        {
+            HocVienId = hv.Id,
+            LopHocId = lop.Id,
+            TongSoBuoi = 10,
+            SoBuoiConLai = 10,
+            TrangThai = TrangThaiHocPhi.ChoThanhToan
+        };
+        db.HocPhis.Add(hp);
+        db.SaveChanges();
+        return (db, lop, hv, hp);
+    }
+
+    [Fact]
+    public async Task TC_FR06_02_CongNoKhopTinhTay_SauKhiXacNhanKhoanThu()
+    {
+        var (db, _, _, hp) = DungCanhHocPhi();
+        db.HoaDons.Add(new HoaDon { HocPhiId = hp.Id, MaHoaDon = "HD0001", SoTien = 1_000_000m, TrangThai = TrangThaiHoaDon.DaThanhToan, NgayDong = DateTime.Now });
+        var hd2 = new HoaDon { HocPhiId = hp.Id, MaHoaDon = "HD0002", SoTien = 500_000m, TrangThai = TrangThaiHoaDon.ChoXacNhan };
+        db.HoaDons.Add(hd2);
+        db.SaveChanges();
+        var c = AdminCua(db);
+
+        // Tính tay: phải thu 1.500.000, đã thu 1.000.000, còn nợ 500.000
+        var truoc = await LayBaoCao(c);
+        var no = Assert.Single(truoc.CongNoTheoHocVien);
+        Assert.Equal(1_500_000m, no.PhaiThu);
+        Assert.Equal(1_000_000m, no.DaThu);
+
+        await c.XacNhanHoaDon(hd2.Id);
+
+        // Sau khi ghi khoản thu 500.000: hết nợ, tổng đã thu 1.500.000
+        var sau = await LayBaoCao(c);
+        Assert.Empty(sau.CongNoTheoHocVien);
+        Assert.Equal(1_500_000m, sau.TongDaThu);
+        Assert.Equal(1_500_000m, sau.TongPhaiThu);
+    }
+
+    [Fact]
+    public async Task TC_FR06_03_XacNhanHoaDon_KichHoatDangKyVaHocPhi()
+    {
+        var (db, lop, hv, hp) = DungCanhHocPhi();
+        db.DangKyLops.Add(new DangKyLop { HocVienId = hv.Id, LopHocId = lop.Id, TrangThai = TrangThaiDangKy.ChoHocPhi });
+        var hd = new HoaDon { HocPhiId = hp.Id, MaHoaDon = "HD0001", SoTien = 1_000_000m, TrangThai = TrangThaiHoaDon.ChoXacNhan };
+        db.HoaDons.Add(hd);
+        db.SaveChanges();
+        var c = AdminCua(db);
+
+        await c.XacNhanHoaDon(hd.Id);
+
+        Assert.Equal(TrangThaiHoaDon.DaThanhToan, db.HoaDons.Single().TrangThai);
+        Assert.Equal(TrangThaiHocPhi.DangHieuLuc, db.HocPhis.Single().TrangThai);
+        Assert.Equal(TrangThaiDangKy.DaKichHoat, db.DangKyLops.Single().TrangThai);
+    }
+
+    [Fact]
+    public async Task TC_FR06_04_XacNhanHaiLan_LanHaiBiTuChoi()
+    {
+        var (db, _, _, hp) = DungCanhHocPhi();
+        var hd = new HoaDon { HocPhiId = hp.Id, MaHoaDon = "HD0001", SoTien = 1_000_000m, TrangThai = TrangThaiHoaDon.ChoXacNhan };
+        db.HoaDons.Add(hd);
+        db.SaveChanges();
+        var c = AdminCua(db);
+
+        await c.XacNhanHoaDon(hd.Id);
+        await c.XacNhanHoaDon(hd.Id);
+
+        Assert.NotNull(H.Loi(c));
+        Assert.Equal(1_000_000m, (await LayBaoCao(c)).TongDaThu);   // không bị tính hai lần
+    }
+
+    // FR-09: báo cáo (gọi AdminController.BaoCao thật)
+    [Fact]
+    public async Task TC_FR09_02_SiSoTheoLop_ChiTinhHocVienDaKichHoat()
+    {
+        var db = H.NewDb();
+        var hlv = H.Hlv(db, "hlv_bc2");
+        var lop = H.Lop(db, hlv, 15);
+        var a = H.HocVien(db, 10, true);
+        var b = H.HocVien(db, 10, true);
+        var cho = H.HocVien(db, 10, true);
         db.DangKyLops.AddRange(
-            new DangKyLop { HocVienId = hv1.Id, LopHocId = lop.Id, TrangThai = TrangThaiDangKy.DaKichHoat },
-            new DangKyLop { HocVienId = hv2.Id, LopHocId = lop.Id, TrangThai = TrangThaiDangKy.DaKichHoat }
-        );
+            new DangKyLop { HocVienId = a.Id, LopHocId = lop.Id, TrangThai = TrangThaiDangKy.DaKichHoat },
+            new DangKyLop { HocVienId = b.Id, LopHocId = lop.Id, TrangThai = TrangThaiDangKy.DaKichHoat },
+            new DangKyLop { HocVienId = cho.Id, LopHocId = lop.Id, TrangThai = TrangThaiDangKy.ChoDuyet });
         db.SaveChanges();
 
-        Assert.Equal(2, db.DangKyLops.Count(x => x.TrangThai == TrangThaiDangKy.DaKichHoat));
+        var vm = await LayBaoCao(AdminCua(db));
+
+        var dong = Assert.Single(vm.SiSoTheoLop);
+        Assert.Equal(2, dong.SiSo);
+        Assert.Equal(15, dong.ToiDa);
+    }
+
+    [Fact]
+    public async Task TC_FR09_03_ChuyenCanTheoThang_DemDungTungTrangThai()
+    {
+        var db = H.NewDb();
+        var hlv = H.Hlv(db, "hlv_bc3");
+        var lop = H.Lop(db, hlv, 15);
+        var san = new San { Ten = "San A", DiaChi = "Trung tam" };
+        db.Sans.Add(san);
+        db.SaveChanges();
+        var homNay = DateTime.Today;
+        var ca = new CaHoc
+        {
+            LopHocId = lop.Id,
+            SanId = san.Id,
+            HlvId = hlv.Id,
+            GioBatDau = new DateTime(homNay.Year, homNay.Month, 1, 17, 0, 0),
+            GioKetThuc = new DateTime(homNay.Year, homNay.Month, 1, 18, 0, 0)
+        };
+        db.CaHocs.Add(ca);
+        db.SaveChanges();
+
+        var h1 = H.HocVien(db, 10, true);
+        var h2 = H.HocVien(db, 10, true);
+        var h3 = H.HocVien(db, 10, true);
+        db.DiemDanhs.AddRange(
+            new DiemDanhEntity { CaHocId = ca.Id, HocVienId = h1.Id, TrangThai = TrangThaiDiemDanh.CoMat, ThoiGianLuu = DateTime.Now },
+            new DiemDanhEntity { CaHocId = ca.Id, HocVienId = h2.Id, TrangThai = TrangThaiDiemDanh.VangCoPhep, ThoiGianLuu = DateTime.Now },
+            new DiemDanhEntity { CaHocId = ca.Id, HocVienId = h3.Id, TrangThai = TrangThaiDiemDanh.VangKhongPhep, ThoiGianLuu = DateTime.Now });
+        db.SaveChanges();
+
+        var vm = await LayBaoCao(AdminCua(db), homNay.Month, homNay.Year);
+
+        var cc = Assert.Single(vm.ChuyenCan);
+        Assert.Equal(3, cc.SoLuot);
+        Assert.Equal(1, cc.CoMat);
+        Assert.Equal(1, cc.VangCoPhep);
+        Assert.Equal(1, cc.VangKhongPhep);
+    }
+
+    [Fact]
+    public async Task TC_FR09_04_ThangNamNgoaiKhoang_DungThangHienTai()
+    {
+        var db = H.NewDb();
+
+        var vm = await LayBaoCao(AdminCua(db), 13, 1999);
+
+        Assert.Equal(DateTime.Today.Month, vm.Thang);
+        Assert.Equal(DateTime.Today.Year, vm.Nam);
+    }
+
+    [Fact]
+    public async Task TC_FR09_05_TongThuThang_ChiTinhHoaDonDaThanhToanTrongThang()
+    {
+        var (db, _, _, hp) = DungCanhHocPhi();
+        db.HoaDons.AddRange(
+            new HoaDon { HocPhiId = hp.Id, MaHoaDon = "HD0001", SoTien = 700_000m, TrangThai = TrangThaiHoaDon.DaThanhToan, NgayDong = DateTime.Now },
+            new HoaDon { HocPhiId = hp.Id, MaHoaDon = "HD0002", SoTien = 300_000m, TrangThai = TrangThaiHoaDon.DaThanhToan, NgayDong = DateTime.Now.AddYears(-1) },
+            new HoaDon { HocPhiId = hp.Id, MaHoaDon = "HD0003", SoTien = 200_000m, TrangThai = TrangThaiHoaDon.ChoXacNhan });
+        db.SaveChanges();
+
+        var vm = await LayBaoCao(AdminCua(db));
+
+        Assert.Equal(700_000m, vm.TongThuThang);
+    }
+
+    
+    // FR-08: cổng phụ huynh (gọi PhuHuynhController thật)
+    private static PhuHuynhController PhuHuynhCua(BongRoContext db, HocVien con)
+    {
+        var ph = db.PhuHuynhs.Single(p => p.Id == con.PhuHuynhId);
+        var s = new FakeSession();
+        s.SetInt32("UserId", ph.NguoiDungId);
+        return H.Setup(new PhuHuynhController(db), s);
+    }
+
+    [Fact]
+    public async Task TC_FR08_02_PhuHuynhXemDuocConCuaMinh()
+    {
+        var db = H.NewDb();
+        var con = H.HocVien(db, 10, true);
+        var c = PhuHuynhCua(db, con);
+
+        var v = Assert.IsType<ViewResult>(await c.Index(null));
+        var vm = Assert.IsType<PhuHuynhHomeVM>(v.Model);
+
+        Assert.Single(vm.DanhSachCon);
+        Assert.Equal(con.Id, vm.HocVienDangChonId);
+    }
+
+    [Fact]
+    public async Task TC_FR08_03_PhuHuynhA_KhongXemDuocConCuaPhuHuynhB()
+    {
+        var db = H.NewDb();
+        var hlv = H.Hlv(db, "hlv_ph3");
+        var lop = H.Lop(db, hlv, 10);
+        var san = new San { Ten = "San A", DiaChi = "Trung tam" };
+        db.Sans.Add(san);
+        db.SaveChanges();
+        var conA = H.HocVien(db, 10, true);
+        var conB = H.HocVien(db, 10, true);
+        db.DangKyLops.Add(new DangKyLop { HocVienId = conB.Id, LopHocId = lop.Id, TrangThai = TrangThaiDangKy.DaKichHoat });
+        db.CaHocs.Add(new CaHoc
+        {
+            LopHocId = lop.Id,
+            SanId = san.Id,
+            HlvId = hlv.Id,
+            GioBatDau = DateTime.Now.AddDays(1),
+            GioKetThuc = DateTime.Now.AddDays(1).AddHours(1)
+        });
+        db.SaveChanges();
+        var c = PhuHuynhCua(db, conA);
+
+        // A gọi trực tiếp với hocVienId của con B
+        var v = Assert.IsType<ViewResult>(await c.LichHoc(conB.Id));
+        var vm = Assert.IsType<PhuHuynhLichHocVM>(v.Model);
+
+        Assert.NotEqual(conB.Id, vm.HocVienDangChonId);
+        Assert.True(vm.DanhSachCaHoc == null || !vm.DanhSachCaHoc.Any());
+    }
+
+    [Fact]
+    public async Task TC_FR08_04_PhuHuynhXemHocPhiVaHoaDonCuaCon()
+    {
+        var (db, _, hv, hp) = DungCanhHocPhi();
+        db.HoaDons.Add(new HoaDon { HocPhiId = hp.Id, MaHoaDon = "HD0001", SoTien = 1_000_000m, TrangThai = TrangThaiHoaDon.ChoXacNhan });
+        db.SaveChanges();
+        var c = PhuHuynhCua(db, hv);
+
+        var v = Assert.IsType<ViewResult>(await c.HocPhi(null));
+        var vm = Assert.IsType<PhuHuynhHocPhiVM>(v.Model);
+
+        var dong = Assert.Single(vm.DanhSachHocPhi);
+        Assert.Equal("HD0001", dong.MaHoaDon);
+        Assert.Equal(1_000_000m, dong.SoTien!.Value);
+    }
+
+    [Fact]
+    public async Task TC_FR08_05_ChuaDangNhap_KhongCoCon()
+    {
+        var db = H.NewDb();
+        H.HocVien(db, 10, true);
+        var c = H.Setup(new PhuHuynhController(db), new FakeSession());   // phiên rỗng
+
+        var v = Assert.IsType<ViewResult>(await c.Index(null));
+        var vm = Assert.IsType<PhuHuynhHomeVM>(v.Model);
+
+        Assert.Empty(vm.DanhSachCon);
+    }
+    // =====================================================================
+    // FR-10: nhắc lịch học qua email (NhacLichService)
+    // =====================================================================
+    private const string EmailPhuHuynh = "phuhuynh@example.com";
+
+    private static (BongRoContext Db, NhacLichService Svc, DemEmail Mail, CaHoc Ca) DungCanhNhacLich(double gioToi = 5, bool coEmail = true)
+    {
+        var db = H.NewDb();
+        H.User(db, "admin_nl", VaiTros.Admin, "x");
+        var hlv = H.Hlv(db, "hlv_nl");
+        var lop = H.Lop(db, hlv, 10);
+        var san = new San { Ten = "San A", DiaChi = "Trung tam" };
+        db.Sans.Add(san);
+        db.SaveChanges();
+
+        var hv = H.HocVien(db, 10, true);
+        var ph = db.PhuHuynhs.Single(p => p.Id == hv.PhuHuynhId);
+        var nguoiDung = db.NguoiDungs.Single(u => u.Id == ph.NguoiDungId);
+        if (coEmail) nguoiDung.Email = EmailPhuHuynh;
+        db.DangKyLops.Add(new DangKyLop { HocVienId = hv.Id, LopHocId = lop.Id, TrangThai = TrangThaiDangKy.DaKichHoat });
+
+        var ca = new CaHoc
+        {
+            LopHocId = lop.Id,
+            SanId = san.Id,
+            HlvId = hlv.Id,
+            GioBatDau = DateTime.Now.AddHours(gioToi),
+            GioKetThuc = DateTime.Now.AddHours(gioToi + 1)
+        };
+        db.CaHocs.Add(ca);
+        db.SaveChanges();
+
+        var mail = new DemEmail();
+        return (db, new NhacLichService(db, mail), mail, ca);
+    }
+
+    [Fact]
+    public async Task TC_FR10_02_CaTrong24Gio_GuiEmailChoPhuHuynh()
+    {
+        var (db, svc, mail, ca) = DungCanhNhacLich(5);
+
+        var so = await svc.GuiAsync(DateTime.Now);
+
+        Assert.Equal(1, so);
+        var thu = Assert.Single(mail.DaGui);
+        Assert.Equal(EmailPhuHuynh, thu.To);
+        Assert.Contains("Lop A", thu.Body);
+        Assert.Single(db.NhatKys.Where(n => n.DoiTuongId == ca.Id));
+    }
+
+    [Fact]
+    public async Task TC_FR10_03_GoiHaiLan_KhongGuiTrung()
+    {
+        var (_, svc, mail, _) = DungCanhNhacLich(5);
+
+        await svc.GuiAsync(DateTime.Now);
+        var lanHai = await svc.GuiAsync(DateTime.Now);
+
+        Assert.Equal(0, lanHai);
+        Assert.Single(mail.DaGui);
+    }
+
+    [Fact]
+    public async Task TC_FR10_04_CaDaHuy_KhongGui()
+    {
+        var (db, svc, mail, ca) = DungCanhNhacLich(5);
+        ca.TrangThai = TrangThaiCa.DaHuy;
+        db.SaveChanges();
+
+        Assert.Equal(0, await svc.GuiAsync(DateTime.Now));
+        Assert.Empty(mail.DaGui);
+    }
+
+    [Fact]
+    public async Task TC_FR10_05_CaCachHon24Gio_ChuaGui()
+    {
+        var (_, svc, mail, _) = DungCanhNhacLich(30);
+
+        Assert.Equal(0, await svc.GuiAsync(DateTime.Now));
+        Assert.Empty(mail.DaGui);
+    }
+
+    [Fact]
+    public async Task TC_FR10_06_PhuHuynhKhongCoEmail_BoQua()
+    {
+        var (_, svc, mail, _) = DungCanhNhacLich(5, coEmail: false);
+
+        Assert.Equal(0, await svc.GuiAsync(DateTime.Now));
+        Assert.Empty(mail.DaGui);
     }
 }

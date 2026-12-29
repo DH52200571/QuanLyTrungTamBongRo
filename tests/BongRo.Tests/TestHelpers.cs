@@ -86,5 +86,14 @@ public static class H
                                NgayDongYPhuHuynh = dongY ? DateTime.Now : null };
         db.HocViens.Add(hv); db.SaveChanges();
         return hv;
+    }    public class DemEmail : IEmailService
+    {
+        public List<(string To, string Subject, string Body)> DaGui { get; } = new();
+
+        public Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
+        {
+            DaGui.Add((to, subject, htmlBody));
+            return Task.CompletedTask;
+        }
     }
 }

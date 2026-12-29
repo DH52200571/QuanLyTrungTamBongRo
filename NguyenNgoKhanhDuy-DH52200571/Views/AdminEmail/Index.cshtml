@@ -27,19 +27,30 @@
         <form asp-action="Send" method="post" style="display:grid;gap:14px;max-width:760px;">
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <label>Email người nhận
+            <label>
+                Email người nhận
                 <input asp-for="EmailNhan" type="email" maxlength="150" required style="width:100%;padding:10px;border:1px solid #dce4ef;border-radius:9px;" />
                 <span asp-validation-for="EmailNhan" class="text-danger"></span>
             </label>
-            <label>Tiêu đề
+            <label>
+                Tiêu đề
                 <input asp-for="TieuDe" maxlength="200" required style="width:100%;padding:10px;border:1px solid #dce4ef;border-radius:9px;" />
                 <span asp-validation-for="TieuDe" class="text-danger"></span>
             </label>
-            <label>Nội dung
+            <label>
+                Nội dung
                 <textarea asp-for="NoiDung" maxlength="5000" rows="8" required style="width:100%;padding:10px;border:1px solid #dce4ef;border-radius:9px;"></textarea>
                 <span asp-validation-for="NoiDung" class="text-danger"></span>
             </label>
             <button type="submit" class="btn btn-primary" style="width:max-content;">Gửi email</button>
+        </form>
+    </section>
+
+    <section class="panel data-panel" style="margin-top:18px;">
+        <div class="panel-heading"><div><h2>Nhắc lịch học</h2><p>Gửi email nhắc phụ huynh về các ca học bắt đầu trong 24 giờ tới. Hệ thống cũng tự chạy mỗi giờ, mỗi ca chỉ nhắc một lần.</p></div></div>
+        <form asp-action="NhacLich" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary" style="width:max-content;">Gửi nhắc lịch học 24 giờ tới</button>
         </form>
     </section>
 </section>
