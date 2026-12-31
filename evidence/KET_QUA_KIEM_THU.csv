@@ -1,20 +1,46 @@
-Ma_TC,FR_NFR,Mo_ta,Ten_test_xUnit,Ket_qua,Ngay_chay,Bang_chung
-TC-FR01-01,FR-01,Dang nhap Admin chuyen den trang Admin,FR01_DangNhapDungVaiTro,,,evidence/FR-01/
-TC-FR01-02,FR-01,Dang nhap HLV chuyen den trang Coach,FR01_DangNhapDungVaiTro,,,evidence/FR-01/
-TC-FR01-03,FR-01,Dang nhap Phu huynh chuyen den cong phu huynh,FR01_DangNhapDungVaiTro,,,evidence/FR-01/
-TC-FR01-04,FR-01,Sai mat khau khong tao phien,TC_FR01_04,,,evidence/FR-01/
-TC-NFR01-02,NFR-01,Sai mat khau 5 lan thi khoa tam,TC_NFR01_02,,,evidence/NFR-01/
-TC-FR02-01,FR-02,Hoc vien duoi 18 tuoi chua co dong y phu huynh bi tu choi ghi danh,TC_FR02_01,,,evidence/FR-02/
-TC-FR03-01,FR-03,Ghi danh vao lop da du si so bi tu choi,TC_FR03_01,,,evidence/FR-03/
-TC-FR03-02,FR-03,Ghi danh hop le tao dang ky ChoDuyet,TC_FR03_02,,,evidence/FR-03/
-TC-FR03-03,FR-03,Ghi danh trung lop bi tu choi,TC_FR03_03,,,evidence/FR-03/
-TC-FR04-01,FR-04,Hai ca cung san gio giao nhau: ca thu hai bi tu choi,TC_FR04_01,,,evidence/FR-04/
-TC-FR04-02,FR-04,Hai ca cung HLV gio giao nhau: ca thu hai bi tu choi,TC_FR04_02,,,evidence/FR-04/
-TC-FR04-03,FR-04,Cung san khac gio duoc phep (ca bien),TC_FR04_03,,,evidence/FR-04/
-TC-FR04-04,FR-04,HLV chinh trung tro giang bi tu choi (ca loi),TC_FR04_04,,,evidence/FR-04/
-TC-FR04-05,FR-04,Ca da huy khong gay trung (ca bien),TC_FR04_05,,,evidence/FR-04/
-TC-NFR02-01,NFR-02,Phu huynh A goi hocVienId cua con phu huynh B: khong tra du lieu B,TC_NFR02_01,,,evidence/NFR-02/
-TC-NFR02-02,NFR-02,Khong dang nhap khong chon duoc hoc vien nao,TC_NFR02_02,,,evidence/NFR-02/
-TC-NFR05-01,NFR-05,Gui form hoc thu qua 3 lan trong 10 phut tu mot IP: lan 4 bi tu choi,TC_NFR05_01,,,evidence/NFR-05/
-TC-NFR05-02,NFR-05,Hai IP khac nhau khong anh huong nhau (ca bien),TC_NFR05_02,,,evidence/NFR-05/
-TC-NFR05-03,NFR-05,So dien thoai sai dinh dang bi tu choi (3 ca loi),TC_NFR05_03,,,evidence/NFR-05/
+﻿Ma_TC,FR_NFR,Mo_ta,Ten_test_xUnit,Ket_qua,Ngay_chay,Bang_chung
+TC-FR01-01,FR-01,Dang nhap Admin chuyen den trang Admin,FR01_DangNhapDungVaiTro,Dat,29/12/2026,evidence/FR-01/
+TC-FR01-02,FR-01,Dang nhap HLV chuyen den trang Coach,FR01_DangNhapDungVaiTro,Dat,29/12/2026,evidence/FR-01/
+TC-FR01-03,FR-01,Dang nhap Phu huynh chuyen den cong phu huynh,FR01_DangNhapDungVaiTro,Dat,29/12/2026,evidence/FR-01/
+TC-FR01-04,FR-01,Sai mat khau khong tao phien,TC_FR01_04,Dat,29/12/2026,evidence/FR-01/
+TC-NFR01-02,NFR-01,Sai mat khau 5 lan thi khoa tam,TC_NFR01_02,Dat,29/12/2026,evidence/NFR-01/
+TC-FR02-01,FR-02,Hoc vien duoi 18 tuoi chua co dong y phu huynh bi tu choi ghi danh,TC_FR02_01,Dat,29/12/2026,evidence/FR-02/
+TC-FR03-01,FR-03,Ghi danh vao lop da du si so bi tu choi,TC_FR03_01,Dat,29/12/2026,evidence/FR-03/
+TC-FR03-02,FR-03,Ghi danh hop le tao dang ky ChoDuyet,TC_FR03_02,Dat,29/12/2026,evidence/FR-03/
+TC-FR03-03,FR-03,Ghi danh trung lop bi tu choi,TC_FR03_03,Dat,29/12/2026,evidence/FR-03/
+TC-FR04-01,FR-04,Hai ca cung san gio giao nhau: ca thu hai bi tu choi,TC_FR04_01,Dat,29/12/2026,evidence/FR-04/
+TC-FR04-02,FR-04,Hai ca cung HLV gio giao nhau: ca thu hai bi tu choi,TC_FR04_02,Dat,29/12/2026,evidence/FR-04/
+TC-FR04-03,FR-04,Cung san khac gio duoc phep (ca bien),TC_FR04_03,Dat,29/12/2026,evidence/FR-04/
+TC-FR04-04,FR-04,HLV chinh trung tro giang bi tu choi (ca loi),TC_FR04_04,Dat,29/12/2026,evidence/FR-04/
+TC-FR04-05,FR-04,Ca da huy khong gay trung (ca bien),TC_FR04_05,Dat,29/12/2026,evidence/FR-04/
+TC-NFR02-01,NFR-02,Phu huynh A goi hocVienId cua con phu huynh B: khong tra du lieu B,TC_NFR02_01,Dat,29/12/2026,evidence/NFR-02/
+TC-NFR02-02,NFR-02,Khong dang nhap khong chon duoc hoc vien nao,TC_NFR02_02,Dat,29/12/2026,evidence/NFR-02/
+TC-NFR05-01,NFR-05,Gui form hoc thu qua 3 lan trong 10 phut tu mot IP: lan 4 bi tu choi,TC_NFR05_01,Dat,29/12/2026,evidence/NFR-05/
+TC-NFR05-02,NFR-05,Hai IP khac nhau khong anh huong nhau (ca bien),TC_NFR05_02,Dat,29/12/2026,evidence/NFR-05/
+TC-NFR05-03,NFR-05,So dien thoai sai dinh dang bi tu choi (3 ca loi),TC_NFR05_03,Dat,29/12/2026,evidence/NFR-05/
+TC-FR07-01,FR-07,Dang Ky Hoc Thu Hop Le: Tao Yeu Cau Cho Xu Ly,TC_FR07_01_DangKyHocThuHopLe_TaoYeuCauChoXuLy,Dat,29/12/2026,evidence/FR-07/
+TC-FR07-02,FR-07,Dang Ky Hoc Thu Thieu Thong Tin: Bi Tu Choi,TC_FR07_02_DangKyHocThuThieuThongTin_BiTuChoi,Dat,29/12/2026,evidence/FR-07/
+TC-FR07-03,FR-07,So Dien Thoai Sai Dinh Dang: Bi Tu Choi,TC_FR07_03_SoDienThoaiSaiDinhDang_BiTuChoi,Dat,29/12/2026,evidence/FR-07/
+TC-FR07-04,FR-07,Lop Hoc Khong Ton Tai: Bi Tu Choi,TC_FR07_04_LopHocKhongTonTai_BiTuChoi,Dat,29/12/2026,evidence/FR-07/
+TC-FR05-02,FR-05,Luu Diem Danh Co Mat: Ghi Diem Danh Va Tru Mot Buoi,TC_FR05_02_LuuDiemDanhCoMat_GhiDiemDanhVaTruMotBuoi,Dat,29/12/2026,evidence/FR-05/
+TC-FR05-03,FR-05,Vang Co Phep: Khong Tru Buoi,TC_FR05_03_VangCoPhep_KhongTruBuoi,Dat,29/12/2026,evidence/FR-05/
+TC-FR05-04,FR-05,Luu Hai Lan: Cap Nhat Khong Tao Trung,TC_FR05_04_LuuHaiLan_CapNhatKhongTaoTrung,Dat,29/12/2026,evidence/FR-05/
+TC-FR05-05,FR-05,Hlv Khac Lop: Bi Tu Choi Khong Ghi Diem Danh,TC_FR05_05_HlvKhacLop_BiTuChoiKhongGhiDiemDanh,Dat,29/12/2026,evidence/FR-05/
+TC-FR05-06,FR-05,Ca Qua24 Gio: Bi Khoa,TC_FR05_06_CaQua24Gio_BiKhoa,Dat,29/12/2026,evidence/FR-05/
+TC-FR05-07,FR-05,Hoc Vien Khong Thuoc Lop: Bi Bo Qua,TC_FR05_07_HocVienKhongThuocLop_BiBoQua,Dat,29/12/2026,evidence/FR-05/
+TC-FR06-02,FR-06,Cong No Khop Tinh Tay: Sau Khi Xac Nhan Khoan Thu,TC_FR06_02_CongNoKhopTinhTay_SauKhiXacNhanKhoanThu,Dat,29/12/2026,evidence/FR-06/
+TC-FR06-03,FR-06,Xac Nhan Hoa Don: Kich Hoat Dang Ky Va Hoc Phi,TC_FR06_03_XacNhanHoaDon_KichHoatDangKyVaHocPhi,Dat,29/12/2026,evidence/FR-06/
+TC-FR06-04,FR-06,Xac Nhan Hai Lan: Lan Hai Bi Tu Choi,TC_FR06_04_XacNhanHaiLan_LanHaiBiTuChoi,Dat,29/12/2026,evidence/FR-06/
+TC-FR09-02,FR-09,Si So Theo Lop: Chi Tinh Hoc Vien Da Kich Hoat,TC_FR09_02_SiSoTheoLop_ChiTinhHocVienDaKichHoat,Dat,29/12/2026,evidence/FR-09/
+TC-FR09-03,FR-09,Chuyen Can Theo Thang: Dem Dung Tung Trang Thai,TC_FR09_03_ChuyenCanTheoThang_DemDungTungTrangThai,Dat,29/12/2026,evidence/FR-09/
+TC-FR09-04,FR-09,Thang Nam Ngoai Khoang: Dung Thang Hien Tai,TC_FR09_04_ThangNamNgoaiKhoang_DungThangHienTai,Dat,29/12/2026,evidence/FR-09/
+TC-FR09-05,FR-09,Tong Thu Thang: Chi Tinh Hoa Don Da Thanh Toan Trong Thang,TC_FR09_05_TongThuThang_ChiTinhHoaDonDaThanhToanTrongThang,Dat,29/12/2026,evidence/FR-09/
+TC-FR08-02,FR-08,Phu Huynh Xem Duoc Con Cua Minh,TC_FR08_02_PhuHuynhXemDuocConCuaMinh,Dat,29/12/2026,evidence/FR-08/
+TC-FR08-03,FR-08,Phu Huynh A: Khong Xem Duoc Con Cua Phu Huynh B,TC_FR08_03_PhuHuynhA_KhongXemDuocConCuaPhuHuynhB,Dat,29/12/2026,evidence/FR-08/
+TC-FR08-04,FR-08,Phu Huynh Xem Hoc Phi Va Hoa Don Cua Con,TC_FR08_04_PhuHuynhXemHocPhiVaHoaDonCuaCon,Dat,29/12/2026,evidence/FR-08/
+TC-FR08-05,FR-08,Chua Dang Nhap: Khong Co Con,TC_FR08_05_ChuaDangNhap_KhongCoCon,Dat,29/12/2026,evidence/FR-08/
+TC-FR10-02,FR-10,Ca Trong24 Gio: Gui Email Cho Phu Huynh,TC_FR10_02_CaTrong24Gio_GuiEmailChoPhuHuynh,Dat,29/12/2026,evidence/FR-10/
+TC-FR10-03,FR-10,Goi Hai Lan: Khong Gui Trung,TC_FR10_03_GoiHaiLan_KhongGuiTrung,Dat,29/12/2026,evidence/FR-10/
+TC-FR10-04,FR-10,Ca Da Huy: Khong Gui,TC_FR10_04_CaDaHuy_KhongGui,Dat,29/12/2026,evidence/FR-10/
+TC-FR10-05,FR-10,Ca Cach Hon24 Gio: Chua Gui,TC_FR10_05_CaCachHon24Gio_ChuaGui,Dat,29/12/2026,evidence/FR-10/
+TC-FR10-06,FR-10,Phu Huynh Khong Co Email: Bo Qua,TC_FR10_06_PhuHuynhKhongCoEmail_BoQua,Dat,29/12/2026,evidence/FR-10/
